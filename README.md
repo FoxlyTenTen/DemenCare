@@ -1,10 +1,10 @@
-# DementCare
+# DemenCare
 
 **A physical, conversational memory and daily-support companion for people living with dementia.**
 
-DementCare combines an ESP32-Mosaico device, a mobile-first caregiver portal, Agora Conversational AI, proactive reminders, approved personal information and an optional on-demand Familiar Face Assist.
+DemenCare combines an ESP32-Mosaico device, a mobile-first caregiver portal, Agora Conversational AI, proactive reminders, approved personal information and an optional on-demand Familiar Face Assist.
 
-> **Project status:** Hackathon prototype. This README describes the proposed application structure and the Agora Next.js starting point. Features such as the DementCare database, reminder scheduler, ESP32 firmware, face matching and consent workflow still require implementation and testing.
+> **Project status:** Hackathon prototype. This README describes the proposed application structure and the Agora Next.js starting point. Features such as the DemenCare database, reminder scheduler, ESP32 firmware, face matching and consent workflow still require implementation and testing.
 
 ## 1. Product modules
 
@@ -14,7 +14,7 @@ DementCare combines an ESP32-Mosaico device, a mobile-first caregiver portal, Ag
 - Accepts simple touch responses such as **Acknowledge**, **Remind me later** and **Call for help**.
 - Provides optional spoken prompts and conversational interaction.
 - Provides an optional camera capture flow for Familiar Face Assist, activated only when the person asks.
-- Synchronises reminder schedules and response events with the DementCare backend where supported.
+- Synchronises reminder schedules and response events with the DemenCare backend where supported.
 
 ### Mobile-first caregiver portal
 
@@ -61,7 +61,7 @@ The Agora cloud agent runs the STT → LLM → TTS pipeline.
 The supplied Agora Next.js quickstart is a **browser client**. It does not provide:
 
 - ESP32-Mosaico device firmware or an ESP32 RTC client.
-- DementCare's patient/caregiver database.
+- DemenCare's patient/caregiver database.
 - Reminder CRUD, scheduling or offline device execution.
 - Trusted-face enrolment or face-recognition models.
 - Biometric consent, retention and deletion controls.
@@ -99,8 +99,8 @@ agora login
 Use the Agora Next.js template as the starting point:
 
 ```bash
-agora init dementcare --template nextjs
-cd dementcare
+agora init DemenCare --template nextjs
+cd DemenCare
 pnpm install
 pnpm dev
 ```
@@ -153,9 +153,9 @@ The uploaded README identifies these main files:
 | `components/QuickstartTranscriptPanel.tsx` | Displays live transcript |
 | `components/QuickstartPipelineMetrics.tsx` | Displays per-stage pipeline latency |
 
-Keep the server routes and token-generation boundaries when adapting the starter. Add DementCare-specific UI and APIs around them rather than moving the App Certificate into client code.
+Keep the server routes and token-generation boundaries when adapting the starter. Add DemenCare-specific UI and APIs around them rather than moving the App Certificate into client code.
 
-## 7. DementCare application modules to build
+## 7. DemenCare application modules to build
 
 These are project modules to add; they are **not included automatically** in the Agora starter.
 
