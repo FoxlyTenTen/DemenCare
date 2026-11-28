@@ -79,7 +79,7 @@ const GREETING = 'Assalamualaikum Mak. I am here with you. You can talk to me an
 
 export async function startDemenCareAgent(channel: string, requesterUid: string): Promise<string> {
   const client = agoraClient();
-  const publicUrl = process.env.DEMENCARE_PUBLIC_URL?.replace(/\/$/, '');
+  const publicUrl = toolsEnabled() ? process.env.DEMENCARE_PUBLIC_URL?.replace(/\/$/, '') : undefined;
   const mcpToken = process.env.DEMENCARE_MCP_TOKEN;
 
   const agent = new Agent({
@@ -164,6 +164,17 @@ export async function startDemenCareAgent(channel: string, requesterUid: string)
 /** Current SDK session status (idle/starting/running/stopping/stopped/error), for diagnostics. */
 export function agentSessionStatus(): string | null {
   return g.__demencareSession?.status ?? null;
+}
+
+/** Agora's view of the current session (status, failure reason), for diagnostics. */
+export async function agentSessionInfo(): Promise<unknown> {
+  const session = g.__demencareSession;
+  if (!session) return { error: 'no session held by this server' };
+  try {
+    return await session.getInfo();
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 /** Make the running agent say a fixed sentence (proactive reminder, card, call status). */

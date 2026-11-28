@@ -246,7 +246,7 @@ export function setListening(on: boolean, seconds = 45): void {
 }
 
 export function toolsEnabled(): boolean {
-  return Boolean(process.env.DEMENCARE_PUBLIC_URL);
+  return Boolean(process.env.DEMENCARE_PUBLIC_URL) && process.env.DEMENCARE_DISABLE_MCP !== '1';
 }
 
 export function snapshot(): DemenCareSnapshot {

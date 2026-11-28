@@ -14,6 +14,7 @@ function authorised(request: NextRequest): boolean {
 
 export async function POST(request: NextRequest) {
   ensureScheduler();
+  console.log(`[mcp] ${request.method} accept=${request.headers.get('accept')}`);
   if (!authorised(request)) {
     return NextResponse.json({ error: 'unauthorised' }, { status: 401 });
   }
@@ -31,7 +32,16 @@ export async function POST(request: NextRequest) {
     await Promise.all(batch.map((m) => handleMcp(m as Parameters<typeof handleMcp>[0])))
   ).filter((r) => r !== null);
   if (results.length === 0) return new NextResponse(null, { status: 202 });
-  return NextResponse.json(Array.isArray(body) ? results : results[0]);
+  const payload = Array.isArray(body) ? results : results[0];
+  // Streamable HTTP: answer as a one-event SSE stream when the client accepts it
+  // (what FastMCP-style servers do by default); plain JSON otherwise.
+  if ((request.headers.get('accept') ?? '').includes('text/event-stream')) {
+    return new NextResponse(`event: message\ndata: ${JSON.stringify(payload)}\n\n`, {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
+    });
+  }
+  return NextResponse.json(payload);
 }
 
 export async function GET() {
