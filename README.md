@@ -1,252 +1,101 @@
 # DemenCare
 
-**A physical, conversational memory and daily-support companion for people living with dementia.**
+**A physical, conversational memory and daily-support companion for people living with early-stage dementia, and the family who care for them.**
 
-DemenCare combines an ESP32-Mosaico device, a mobile-first caregiver portal, Agora Conversational AI, proactive reminders, approved personal information and an optional on-demand Familiar Face Assist.
+Built for the **Physical AI Hackathon Malaysia 2026** (Agora × Espressif). Track: **Social Impact**.
 
-> **Project status:** Hackathon prototype. This README describes the proposed application structure and the Agora Next.js starting point. Features such as the DemenCare database, reminder scheduler, ESP32 firmware, face matching and consent workflow still require implementation and testing.
+DemenCare runs on an **ESP-Mosaico** next to "Mak" (our fictional user, Siti Aminah). It speaks gentle reminders, answers questions **only from caregiver-approved records**, recognises printed **photo memory cards**, and connects her to her daughter with one "yes". Voice and calls run on **Agora Conversational AI** and **Agora RTC**.
 
-## 1. Product modules
+> Hackathon prototype. All people and data are fictional. Not a medical device: it never gives medical advice, never changes doses and never treats a reminder response as proof that medicine was taken.
 
-### ESP32-Mosaico device
+---
 
-- Displays scheduled medication, meal, routine and appointment reminders.
-- Accepts simple touch responses such as **Acknowledge**, **Remind me later** and **Call for help**.
-- Provides optional spoken prompts and conversational interaction.
-- Provides an optional camera capture flow for Familiar Face Assist, activated only when the person asks.
-- Synchronises reminder schedules and response events with the DemenCare backend where supported.
+## What it does
 
-### Mobile-first caregiver portal
+| Capability | How it works |
+| --- | --- |
+| **Spoken reminders** | A server-side reminder engine fires medication, meal and routine reminders. The Agora agent speaks them (speak API) and the Mosaico shows a card with **Done / Later / Help**. "Later" re-prompts once; no reply is recorded as *no response* (never "missed"). |
+| **Grounded personal memory** | "When is Aisyah coming?" → the agent calls the `get_personal_fact` MCP tool → answers with who updated it and when. Missing, stale or conflicting records → "I'm not sure. Shall I call Aisyah?" |
+| **Photo memory cards** | A printed card (photo + name + small QR) held to the Mosaico camera → "This is Aisyah, your daughter. She is visiting today at 4:00 PM." QR, not face recognition. |
+| **Caregiver call** | After Mak agrees, the agent calls `request_caregiver_call`; the caregiver's phone rings in the portal, joins the same Agora RTC channel, and the agent steps out during the call. Status shown is the real call state. |
+| **Repeated questions** | Answered as patiently every time; the portal shows "asked 3 times today" as information for the caregiver, not a diagnosis. |
+| **Text fallback** | Every agent reply is also shown as text on the device; if audio fails, Mak can still read it (`DEMENCARE_TEXT_ONLY=1` forces text only). |
 
-Authorised caregivers use the website to:
+## Architecture
 
-- Manage the person's profile and trusted contacts.
-- Create, edit, pause and delete reminders.
-- Configure medication, meal, daily routine and appointment schedules.
-- Review acknowledgement, postponement and no-response events.
-- Manage consent and voluntarily enrolled trusted faces.
-- Check device connectivity and last schedule-sync time.
+![DemenCare architecture](docs/DemenCare_Architecture_v2.png)
 
-The portal is an administration interface. It must not remain open for the ESP32-Mosaico's scheduled reminders to trigger.
-
-### Personal Memory
-
-- Retrieves caregiver-approved facts about people, relationships, visits, appointments and routines.
-- Uses source and update timestamps for time-sensitive information.
-- Says when information is missing, stale or conflicting instead of inventing an answer.
-
-### Familiar Face Assist
-
-- Off by default.
-- Activated by a large **Who is this?** button or an optional voice request.
-- Captures one still image and compares it only with voluntarily enrolled, authorised trusted people.
-- Uses a model-specific threshold and top-two candidate separation check.
-- Returns **unknown** when the result is uncertain; it does not identify strangers or continuously scan the room.
-- Deletes the captured image after matching by default, subject to the agreed processing design and consent.
-
-## 2. Technical architecture
-
-The supplied Agora README is the starting point for the **browser-based voice-agent client**:
-
-1. The browser requests a combined RTC + RTM token from the Next.js server.
-2. The Next.js server invites an Agora cloud agent.
-3. The browser joins the RTC channel and publishes microphone audio.
-4. The browser receives transcript, agent state, metrics and error events over RTM.
-5. On end, the browser calls the server route to stop the cloud agent and cleans up RTC/RTM resources.
-
-The Agora cloud agent runs the STT → LLM → TTS pipeline.
-
-### Important separation
-
-The supplied Agora Next.js quickstart is a **browser client**. It does not provide:
-
-- ESP32-Mosaico device firmware or an ESP32 RTC client.
-- DemenCare's patient/caregiver database.
-- Reminder CRUD, scheduling or offline device execution.
-- Trusted-face enrolment or face-recognition models.
-- Biometric consent, retention and deletion controls.
-
-The Mosaico needs a separately verified device-side integration. If the native device voice path is not available during the hackathon, a laptop/browser gateway may be used as a disclosed fallback. Do not describe a gateway as native on-device Agora.
-
-## 3. Prerequisites for the Agora Next.js starter
-
-The uploaded Agora quickstart README specifies:
-
-- Node.js 22 or newer
-- pnpm
-- Agora CLI
-
-Install and authenticate the Agora CLI:
-
-### macOS / Linux
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/AgoraIO/cli/main/install.sh | sh -s -- --add-to-path
-agora --help
-agora login
+```
+ESP-Mosaico (DemenCare IDEA)  ──Wi-Fi HTTPS──▶  DemenCare backend (Next.js API)  ◀──MCP tools──  Agora ConvoAI agent
+  screen · touch · QR camera      poll / events      store · reminder engine · MCP        speak API ──▶  (ASR → LLM → TTS)
+                                                            ▲                                   │
+Caregiver portal (/caregiver, phone) ── API + Agora RTC ────┘        Mak's companion (/voice) ◀─┘ Agora RTC + RTM
 ```
 
-### Windows PowerShell
+| Part | Where |
+| --- | --- |
+| Website (partner design) | `app/page.tsx`, `app/demencare.module.css`, `public/` |
+| Mak's companion (voice station + device mirror) | `/voice` → `components/LandingPage.tsx`, `components/ConversationComponent.tsx`, `components/demencare/DeviceView.tsx` |
+| Live caregiver portal | `/caregiver` → `app/caregiver/page.tsx` |
+| Offline caregiver workspace & patient simulator (partner design, localStorage) | `/caregiver.html`, `public/demencare-app/` |
+| Voice agent (prompt, VAD, STT/LLM/TTS, MCP, speak/stop) | `lib/demencare/agent.ts`, started by `app/api/invite-agent` |
+| MCP tool server | `app/api/mcp` → `lib/demencare/mcp.ts` |
+| Reminders, cards, calls, device events | `lib/demencare/engine.ts` |
+| Demo data (in memory) | `lib/demencare/store.ts` |
+| Device API | `app/api/demencare/device/{poll,events,voice,text}` |
+| ESP-Mosaico app (IDEA, ESP-IDF, ESP32-S31) | `device/mosaico-idea/`, protocol `device/IDEA_BRIEF.md` |
+| Diagnostics | `/api/demencare/state`, `/api/demencare/agent-info`, `/api/demencare/selftest` |
 
-```powershell
-irm https://dl.agora.io/cli/install.ps1 | iex
-agora --help
-agora login
-```
+### How Agora is used (and why it is central)
 
-## 4. Scaffold the browser voice client
+- **Agora Conversational AI Engine** runs Mak's whole conversation (Deepgram STT → GPT-4o-mini → MiniMax TTS). It decides when to look things up and calls our backend through **MCP tools**: `get_personal_fact`, `get_today_schedule`, `record_reminder_response`, `request_caregiver_call`, `get_call_status`.
+- The **speak API** lets the backend make the agent talk first: reminders, memory-card introductions and call status.
+- **Agora RTC** carries Mak's voice to the agent and connects the caregiver's phone into the same channel for a person-to-person call. **RTM** carries transcripts and agent state to the companion screen.
 
-Use the Agora Next.js template as the starting point:
+### The ESP-Mosaico
+
+The DemenCare IDEA keeps the official Mosaico firmware (installed through Vibe Mode). Over Wi-Fi it polls `GET /api/demencare/device/poll` and redraws its 480×480 screen (home, reminder, answer, memory card, call), posts touches (`done`, `later`, `help`, `talk`) and QR memory-card scans to `POST /api/demencare/device/events`, and can start an on-device voice session with `POST /api/demencare/device/voice` (Agora RTSA, in progress). Wi-Fi credentials come from the device's saved settings. Camera frames are decoded on the device and never stored or uploaded.
+
+**Status:** screens, touch and QR scanning are verified on the physical device. Voice currently uses the laptop/tablet next to the Mosaico (`/voice`); native on-device mic/speaker via RTSA is in progress.
+
+## Run it
+
+Requirements: Node.js 22+, pnpm (or npm), an Agora project with Conversational AI enabled, the [Agora CLI](https://github.com/AgoraIO-Community/cli).
 
 ```bash
-agora init DemenCare --template nextjs
-cd DemenCare
 pnpm install
-pnpm dev
+agora login && agora project use <project> && agora project env write .env.local
+cloudflared tunnel --url http://localhost:3000        # public HTTPS URL for MCP tools + device
+# add to .env.local:
+#   DEMENCARE_PUBLIC_URL=https://<name>.trycloudflare.com
+#   DEMENCARE_AGORA_AREA=AP          # closest region to Malaysia
+#   DEMENCARE_REPROMPT_SECONDS=60    # demo timing
+#   DEMENCARE_NO_RESPONSE_SECONDS=30
+pnpm run build && pnpm start
 ```
 
-Open `http://localhost:3000` and test **Start conversation**.
+1. Laptop next to the Mosaico, Chrome: `<URL>/voice` → **Start conversation** (allow mic).
+2. Phone: `<URL>/caregiver` → send reminders, edit "Aisyah's visit", print memory cards, answer calls.
+3. Mosaico: build and install `device/mosaico-idea` with [esp-mosaico-vibe](https://github.com/esp-mosaico/esp-mosaico-vibe) (Vibe Mode, USB), with its backend URL set to `<URL>`.
 
-If the agent does not join or transcripts do not appear, run:
+All environment variables are documented in `env.local.example`. Agent join uses a standard RTC+RTM token by default (the SDK's auto token returned "RTC connection error" on our project; check with `/api/demencare/selftest`).
 
-```bash
-agora project doctor --deep
-```
+## Demo script (2 minutes)
 
-If the team is working from a clone of the Agora quickstart repository instead:
+1. The Mosaico speaks the morning medicine reminder; Mak taps **Done** → portal shows "Done by touch".
+2. She shows Aisyah's photo card → "This is Aisyah, your daughter…".
+3. "When is Aisyah coming?" → grounded answer; asked again → same patient answer; portal counts it.
+4. Aisyah changes the visit time on her phone → the next answer changes.
+5. "Is Aisyah bringing lunch?" → "I'm not sure. Shall I call her?" → "Yes" → the call connects on Aisyah's phone.
 
-```bash
-git clone https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs.git
-cd agent-quickstart-nextjs
-agora login
-agora project use <your-project>
-pnpm install
-agora project env write .env.local
-agora project doctor --deep
-pnpm dev
-```
+## Safety and privacy
 
-## 5. Agora environment variables
+- The language model never states a personal fact unless a tool returned it.
+- No face recognition: memory cards use QR codes (biometric data is sensitive personal data under Malaysia's amended PDPA).
+- No continuous recording; camera frames stay on the device.
+- Never claims a caregiver answered unless the call state says so.
+- The API routes have no authentication — run them only in a protected test environment with fictional data.
 
-The supplied quickstart documents the following required variables:
+## Team docs
 
-| Variable | Where it is used | Rule |
-|---|---|---|
-| `NEXT_PUBLIC_AGORA_APP_ID` | Browser and server configuration | App ID is public configuration. |
-| `NEXT_AGORA_APP_CERTIFICATE` | Next.js server only | **Never expose in browser code or client-side bundles.** |
-
-The quickstart's default agent configuration uses Agora-managed STT, LLM and TTS, so extra provider API keys are not required for the base setup.
-
-Do not commit `.env.local` or credentials to source control.
-
-## 6. Next.js / Agora quickstart integration points
-
-The uploaded README identifies these main files:
-
-| File | Role in the voice client |
-|---|---|
-| `app/api/generate-agora-token/route.ts` | Issues combined RTC + RTM tokens |
-| `app/api/invite-agent/route.ts` | Starts the Agora cloud agent |
-| `app/api/stop-conversation/route.ts` | Stops the agent session |
-| `components/LandingPage.tsx` | Starts the conversation and manages lifecycle |
-| `components/ConversationComponent.tsx` | RTC client, transcript state, agent metrics and microphone cleanup |
-| `components/QuickstartTranscriptPanel.tsx` | Displays live transcript |
-| `components/QuickstartPipelineMetrics.tsx` | Displays per-stage pipeline latency |
-
-Keep the server routes and token-generation boundaries when adapting the starter. Add DemenCare-specific UI and APIs around them rather than moving the App Certificate into client code.
-
-## 7. DemenCare application modules to build
-
-These are project modules to add; they are **not included automatically** in the Agora starter.
-
-### Caregiver and profile APIs
-
-- Caregiver sign-in and role-based profile access.
-- Secure device pairing.
-- Person profile and trusted-contact management.
-
-### Reminder APIs and scheduler
-
-- Create, read, update, pause and delete reminder schedules.
-- Validate local time, time zone and recurrence.
-- Send upcoming schedules to the paired ESP32-Mosaico where supported.
-- Receive acknowledgement, postpone and no-response events.
-- Show last successful device sync.
-
-### Personal Memory retrieval
-
-- Store approved facts with source and update time.
-- Retrieve only the relevant facts for a question.
-- Return missing, stale or conflicting status explicitly.
-
-### Familiar Face Assist
-
-- Trusted-person enrolment with appropriate consent.
-- Secure template storage and access control.
-- On-demand single-image capture.
-- Face-quality check, matching threshold and top-two gap rule.
-- `match`, `uncertain` and `unknown` outcomes.
-- Default deletion of the captured image after matching.
-
-## 8. Reminder behaviour
-
-Caregivers configure reminders in advance. At the due time, the device should initiate the prompt without requiring the person to open an app or ask first.
-
-For medication reminders:
-
-- Use a schedule entered or verified by an authorised caregiver from existing care instructions.
-- Acknowledge/postpone records describe interaction with the reminder only.
-- Do not claim that acknowledgement proves medication was taken.
-- Do not advise taking another dose, skipping a dose or changing instructions.
-
-Where supported, cache upcoming reminders on the device and trigger them locally. The actual offline behaviour, device clock and time-zone handling must be tested on the chosen ESP32 firmware.
-
-## 9. Familiar Face Assist behaviour
-
-Familiar Face Assist is opt-in and on-demand:
-
-1. The person selects **Who is this?** or uses the optional voice command.
-2. The camera indicator turns on and one still image is captured.
-3. The service checks image quality and compares only with enrolled trusted people.
-4. The system accepts a match only when the model-specific threshold and top-two separation rule both pass.
-5. Otherwise it returns **uncertain** or **unknown** and does not guess.
-
-A similarity score is not automatically a calibrated probability of identity. Select and calibrate thresholds for the actual model and camera conditions. Obtain appropriate privacy/legal review before real-world biometric processing.
-
-## 10. Quality checks
-
-The supplied quickstart lists these commands:
-
-```bash
-pnpm run lint
-pnpm run typecheck
-pnpm run doctor
-pnpm run verify:api
-pnpm run build
-pnpm run verify
-```
-
-Run `pnpm run verify` before shipping changes.
-
-## 11. Hackathon build order
-
-1. Get the Agora browser voice quickstart running with the team's Agora project.
-2. Build the caregiver portal and basic profile/schedule APIs.
-3. Implement reminder schedule creation and validation.
-4. Prove schedule sync and a time-triggered reminder on the Mosaico.
-5. Add reminder acknowledgement/postponement reporting.
-6. Ground voice responses in approved sample personal facts.
-7. Test caregiver RTC handoff.
-8. Attempt Familiar Face Assist only after camera compatibility, capture and matching pipeline are proven.
-
-## 12. Hardware and integration risks
-
-- Confirm the exact ESP-Mosaico board revision and camera expansion compatibility.
-- The Agora Next.js quickstart does not run on ESP32-Mosaico.
-- The hackathon workshop material warns that installing Agora device firmware replaces standard ESP-Mosaico firmware and disables Vibe Mode / IDEA Run while installed. Verify and back up firmware before changing it.
-- Test device-side audio, RTC and reminder scheduling as early technical spikes.
-- If a browser/laptop gateway is used, disclose it clearly in the demo.
-
-## 13. Demo data and privacy
-
-Use fictional names, family relationships, appointments, medication schedules and face images for the hackathon demo. Restrict profile access, protect credentials, avoid continuous audio/video capture, and make camera activation visible. Do not use real patient or biometric data without an appropriate consent and governance process.
+`docs/DEMENCARE_WEBSITE.md` (routes and design), `docs/MOBILE_WEB_APP.md` (partner workspace), `device/IDEA_BRIEF.md` (device protocol), `AGENTS.md` (contributor guide). The original Agora quickstart notes are in [docs/AGORA_QUICKSTART.md](docs/AGORA_QUICKSTART.md).
