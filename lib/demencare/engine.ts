@@ -27,7 +27,7 @@ function backHomeSoon(ms = 15000): void {
   setTimeout(() => {
     const s = getState();
     // Only go home if nothing else changed the screen meanwhile.
-    if (s.screenVersion === version && s.screen.kind !== 'reminder' && s.call?.state !== 'connected') {
+    if (s.screenVersion === version && s.screen.kind !== 'reminder' && s.call?.state !== 'connected' && s.call?.state !== 'ringing') {
       setScreen(homeScreen());
     }
   }, ms);

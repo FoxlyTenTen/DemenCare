@@ -13,7 +13,7 @@ import {
 } from 'agora-agents';
 import { RtcRole, RtcTokenBuilder } from 'agora-token';
 import { DEFAULT_AGENT_UID } from '@/lib/agora';
-import { factStatus, formatTime, getState, log, nowIso, setScreen, toolsEnabled } from './store';
+import { factStatus, formatTime, getState, homeScreen, log, nowIso, setScreen, toolsEnabled } from './store';
 
 const agentUid = String(DEFAULT_AGENT_UID);
 
@@ -206,6 +206,12 @@ export function showTextReply(text: string): void {
   // Reminder, memory-card and call screens already carry their own text.
   if (s.screen.kind === 'reminder' || s.screen.kind === 'card' || s.screen.kind === 'call') return;
   setScreen({ kind: 'answer', title: text.slice(0, 160), body: 'DemenCare', status: 'confirmed' });
+  // Go back to the home screen (with Scan Card / Talk) unless something else replaced it.
+  const version = s.screenVersion;
+  setTimeout(() => {
+    const cur = getState();
+    if (cur.screenVersion === version && cur.screen.kind === 'answer') setScreen(homeScreen());
+  }, 20000);
 }
 
 export async function speak(text: string, priority: 'INTERRUPT' | 'APPEND' | 'IGNORE' = 'INTERRUPT'): Promise<boolean> {
