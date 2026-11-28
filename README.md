@@ -199,3 +199,7 @@ Please do **not** open public issues for security reports. Email security@agora.
 ## License
 
 Released under the [MIT License](./LICENSE).
+
+## ESP board output panel (optional)
+
+`components/BoardSerialPanel.tsx` adds an **ESP board** button (bottom-left). It reads what an ESP board prints over its USB cable using the browser Web Serial API, so no backend is needed. Use Chrome or Edge on `http://localhost:3000`, click **ESP board**, choose the baud rate (default 115200), click **Connect board** and pick the COM port. JSON lines are shown as key/value cards; other lines are shown as raw text. Close other serial monitors first, because only one program can hold the port. Typings live in `types/web-serial.d.ts`. The rest of the app is unchanged.

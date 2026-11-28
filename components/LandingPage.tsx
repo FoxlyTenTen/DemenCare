@@ -13,6 +13,7 @@ import type {
 import { ErrorBoundary } from './ErrorBoundary';
 import { LoadingSkeleton } from './LoadingSkeleton';
 import { QuickstartPreCallCard } from './QuickstartPreCallCard';
+import { BoardSerialPanel } from './BoardSerialPanel';
 
 // Dynamically import the ConversationComponent with ssr disabled
 const ConversationComponent = dynamic(() => import('./ConversationComponent'), {
@@ -255,6 +256,9 @@ export default function LandingPage() {
           )}
         </div>
       </div>
+
+      {/* Optional: shows what an ESP board prints over USB (Web Serial, Chrome/Edge). */}
+      <BoardSerialPanel />
 
       {/* Persistent attribution footer for the pre-call and in-call views. */}
       <footer className="fixed bottom-0 right-0 z-40 py-4 pr-4 md:py-6 md:pr-6">
