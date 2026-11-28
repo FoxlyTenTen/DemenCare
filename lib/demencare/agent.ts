@@ -16,6 +16,9 @@ import { factStatus, formatTime, getState, log, nowIso, toolsEnabled } from './s
 
 const agentUid = String(DEFAULT_AGENT_UID);
 
+type Session = ReturnType<InstanceType<typeof Agent>['createSession']>;
+const g = globalThis as unknown as { __demencareSession?: Session };
+
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing required environment variable: ${name}`);
@@ -152,9 +155,15 @@ export async function startDemenCareAgent(channel: string, requesterUid: string)
   });
 
   const agentId = await session.start();
+  g.__demencareSession = session;
   getState().agent = { agentId, channel, requesterUid, startedAt: nowIso() };
   log(`Voice agent started${publicUrl ? ' with DemenCare tools' : ' (records in prompt; set DEMENCARE_PUBLIC_URL for live tools)'}.`);
   return agentId;
+}
+
+/** Current SDK session status (idle/starting/running/stopping/stopped/error), for diagnostics. */
+export function agentSessionStatus(): string | null {
+  return g.__demencareSession?.status ?? null;
 }
 
 /** Make the running agent say a fixed sentence (proactive reminder, card, call status). */
@@ -164,15 +173,14 @@ export async function speak(text: string, priority: 'INTERRUPT' | 'APPEND' | 'IG
     log(`(No voice agent running) would say: "${text}"`);
     return false;
   }
+  const session = g.__demencareSession;
+  if (!session) {
+    log(`(Voice session not held by this server) would say: "${text}"`);
+    return false;
+  }
   try {
-    const client = agoraClient();
-    await client.agents.speak({
-      appid: requireEnv('NEXT_PUBLIC_AGORA_APP_ID'),
-      agentId: s.agent.agentId,
-      text: text.slice(0, 500),
-      priority,
-      interruptable: true,
-    });
+    // The session adds the ConvoAI auth headers the speak endpoint requires.
+    await session.say(text.slice(0, 500), { priority, interruptable: true });
     return true;
   } catch (e) {
     log(`Speak failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -185,8 +193,10 @@ export async function stopAgent(): Promise<void> {
   const s = getState();
   if (!s.agent) return;
   const { agentId } = s.agent;
+  const session = g.__demencareSession;
   try {
-    await agoraClient().stopAgent(agentId);
+    if (session && session.id === agentId) await session.stop();
+    else await agoraClient().stopAgent(agentId);
   } catch (e) {
     log(`Agent stop failed: ${e instanceof Error ? e.message : String(e)}`);
   }
