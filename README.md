@@ -1,10 +1,45 @@
-# DemenCare — Physical AI hackathon website
+# DemenCare — physical, conversational memory companion
+
+DemenCare helps a person living with early-stage dementia ("Mak") with spoken reminders, answers grounded in caregiver-approved records, photo memory cards and a one-tap call to family. Voice runs on the **Agora Conversational AI Engine** (with MCP tools) and **Agora RTC**; the **ESP-Mosaico** is Mak's screen, touch and camera.
+
+| Piece | Where |
+| --- | --- |
+| Voice agent (prompt, MCP tools, VAD, STT/LLM/TTS) | `lib/demencare/agent.ts`, started by `app/api/invite-agent` |
+| MCP tool server for the agent | `app/api/mcp` → `lib/demencare/mcp.ts` (`get_personal_fact`, `get_today_schedule`, `record_reminder_response`, `request_caregiver_call`, `get_call_status`) |
+| Reminder engine, cards, calls, device events | `lib/demencare/engine.ts` (server-side, re-prompts once, then `no_response`) |
+| In-memory demo data (fictional) | `lib/demencare/store.ts` |
+| Mak's companion (`/voice`) | voice session + `components/demencare/DeviceView.tsx` (device mirror, touch, laptop-camera QR fallback) + `components/BoardSerialPanel.tsx` (USB bridge to the Mosaico) |
+| Caregiver portal (`/caregiver`) | edit facts live, send reminders, see responses and repeated questions, print memory cards, answer calls |
+| Mosaico IDEA spec + serial protocol | `device/IDEA_BRIEF.md` |
+
+### Run the demo
+
+1. `pnpm install`, then put your Agora credentials in `.env.local` (see `env.local.example`).
+2. `pnpm dev` and open `http://localhost:3000/voice` (Mak's device station) in Chrome/Edge on the laptop next to the Mosaico.
+3. For live agent tools, expose the app publicly and restart:
+   `cloudflared tunnel --url http://localhost:3000` → set `DEMENCARE_PUBLIC_URL=https://<name>.trycloudflare.com` in `.env.local`.
+   Without it, approved facts are put in the agent prompt at start (no live edits, no voice-triggered calls).
+4. Click **Start conversation**. Open **ESP board → Connect board** and pick the Mosaico's port to bridge the device.
+5. Open `/caregiver` on a phone (same URL via the tunnel). Use **Send now** on a reminder, edit "Aisyah's visit", print the memory cards.
+
+Demo-friendly timing: `DEMENCARE_REPROMPT_SECONDS=60`, `DEMENCARE_NO_RESPONSE_SECONDS=30`.
+
+Safety boundaries: the model never states a personal fact without a tool result; reminder statuses are never treated as proof that medicine was taken; call status comes only from real call state; memory cards use QR codes, not face recognition; camera frames are never stored or uploaded.
+
+## Website
 
 - `/` — introduction, capabilities, guided demo, technology and FAQ.
 - `/caregiver.html` — fictional-data caregiver portal; `/caregiver.html#patient` opens the patient simulator.
 - `/voice` — existing Agora developer voice lab and board serial interface. Not a validated patient assistant.
 
 Run `npm ci` then `npm run dev` or `npm run build`. The Vercel deployment uses the matching npm lockfile; the older pnpm lockfile is not used for the website build. See [DemenCare website notes](docs/DEMENCARE_WEBSITE.md). No real patient data or public Agora credentials.
+
+---
+- `/caregiver` — **live** caregiver portal (backend-connected); `/voice` — Mak's live companion (Agora voice + device mirror).
+
+### ESP-Mosaico device app
+
+The DemenCare IDEA for the ESP-Mosaico lives in `device/` (spec and protocol: `device/IDEA_BRIEF.md`). It polls `/api/demencare/device/poll` over Wi-Fi, posts touch and QR memory-card events to `/api/demencare/device/events`, and can start an on-device voice session with `/api/demencare/device/voice`.
 
 ---
 
@@ -62,7 +97,7 @@ Getting started is quick and easy: install the CLI _(skip if you already have it
    pnpm dev
    ```
 
-3. Open [http://localhost:3000](http://localhost:3000) and click **Start conversation**.
+3. Open [http://localhost:3000/voice](http://localhost:3000/voice) and click **Start conversation**.
 
 If the agent does not join or transcripts do not appear, run **`agora project doctor --deep`** to check credentials, feature enablement, network reachability, and local env binding.
 

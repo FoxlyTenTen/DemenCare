@@ -27,7 +27,7 @@ export default function Home() {
           <nav className={styles.links} aria-label="Main navigation">
             <a href="#about">Our purpose</a><a href="#features">The product</a><a href="#technology">Technology</a><a href="#faq">FAQ</a>
           </nav>
-          <a className={styles.navButton} href="/caregiver.html">Caregiver portal <span aria-hidden="true">↗</span></a>
+          <a className={styles.navButton} href="/caregiver">Caregiver portal <span aria-hidden="true">↗</span></a>
         </div>
       </header>
       <main id="main-content">
@@ -38,7 +38,7 @@ export default function Home() {
             <p>A physical companion for people living with dementia. Supporting familiar routines, trusted memories and the people who matter.</p>
             <div className={styles.heroActions}>
               <a href="#features" className={styles.primary}>Discover DemenCare <span aria-hidden="true">↘</span></a>
-              <a href="/caregiver.html#patient" className={styles.textLink}>Try patient preview <span aria-hidden="true">↗</span></a>
+              <a href="/voice" className={styles.textLink}>Open Mak&apos;s live companion <span aria-hidden="true">↗</span></a> <a href="/caregiver.html#patient" className={styles.textLink}>Patient preview (offline demo) <span aria-hidden="true">↗</span></a>
             </div>
             <small>Developed for the Physical AI Hackathon Malaysia.</small>
           </div>
@@ -59,7 +59,7 @@ export default function Home() {
           <p className={styles.featureNote}>Explore all three capabilities with Mary’s fictional profile. <a href="/caregiver.html#patient">Open the patient preview ↗</a></p>
         </section>
         <section className={styles.caregiver} id="care-partners">
-          <div className={styles.careCopy}><span className={styles.label}>03 — For care partners</span><h2>Care continues.<br/>Even when you’re apart.</h2><p>Manage agreed routines, keep personal information current and review reminder interactions from one dedicated workspace.</p><a href="/caregiver.html" className={styles.lightButton}>Explore caregiver portal <span aria-hidden="true">↗</span></a></div>
+          <div className={styles.careCopy}><span className={styles.label}>03 — For care partners</span><h2>Care continues.<br/>Even when you’re apart.</h2><p>Manage agreed routines, keep personal information current and review reminder interactions from one dedicated workspace.</p><a href="/caregiver" className={styles.lightButton}>Open live caregiver portal <span aria-hidden="true">↗</span></a></div>
           <div className={styles.dash} aria-label="Illustrative caregiver schedule">
             <div className={styles.dashTop}><strong>demencare / workspace</strong><span>Demo profile</span></div>
             <h3>Mary’s daily routine</h3><small>Illustrative schedule · Fictional data</small>
@@ -71,7 +71,7 @@ export default function Home() {
           <div className={styles.sectionHead}><h2>Designed for real life.</h2><span className={styles.label}>04 — The technology</span></div>
           <div className={styles.techGrid}>
             <article><span className={styles.label}>01 / Physical</span><h3>ESP32-Mosaico</h3><p>The target companion combines touch, microphone and speaker. Hardware scheduling and offline operation still require validation.</p></article>
-            <article><span className={styles.label}>02 / Conversational</span><h3>Agora</h3><p>The existing voice lab enables technical testing of conversational AI. It is not yet a validated personal-memory assistant.</p><Link className={styles.textLink} href="/voice">Open voice lab ↗</Link></article>
+            <article><span className={styles.label}>02 / Conversational</span><h3>Agora</h3><p>Agora Conversational AI speaks reminders, answers only from caregiver-approved records through MCP tools, and Agora RTC connects Mak to her caregiver. The ESP-Mosaico shows the screens, takes touch and scans photo memory cards.</p><Link className={styles.textLink} href="/voice">Open Mak&apos;s companion ↗</Link></article>
             <article><span className={styles.label}>03 / Information</span><h3>Trusted records</h3><p>The browser demonstration uses local storage and deterministic personal-memory lookup. A shared authenticated database is not yet connected.</p></article>
           </div>
         </section>
