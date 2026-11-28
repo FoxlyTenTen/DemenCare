@@ -21,7 +21,7 @@ const sel=(id,opts,value)=>'<select id="'+id+'" name="'+id+'">'+opts.map(o=>{con
 const check=(id,text,checked)=>'<label class="check"><input type="checkbox" name="'+id+'" id="'+id+'"'+(checked?' checked':'')+'> '+safe(text)+'</label>';
 const zones=[["Asia/Kuala_Lumpur","Malaysia (MYT)"],["Asia/Singapore","Singapore (SGT)"],["UTC","UTC"]];
 const heading=(eyebrow,title,sub,action="")=>'<div class="heading"><div><div class="eyebrow">'+safe(eyebrow)+'</div><h1>'+safe(title)+'</h1><p class="sub">'+safe(sub)+'</p></div>'+action+'</div>';
-const banner='<div class="banner"><strong>Demo workspace · Fictional data only.</strong> Local browser simulation. No secure account, real device, caregiver calls or biometric matching is connected.</div>';
+const banner='<div class="banner"><strong>Offline demo workspace · Fictional data only.</strong> This page is a local browser simulation. The connected system (Agora voice agent, ESP-Mosaico device, live reminders and caregiver calls) is at <a href="/caregiver">the live caregiver portal</a> and <a href="/voice">Mak&#39;s companion</a>.</div>';
 const form=(type,body,back)=>'<form class="form" data-form="'+type+'">'+body+'<div class="formError" role="alert"></div><div class="actions">'+btn("Cancel","go:"+back,"secondary")+'<button class="btn" type="submit">Save</button></div></form>';
 const value=(f,k)=>String(new FormData(f).get(k)||"");
 const checked=(f,k)=>!!new FormData(f).get(k);
