@@ -13,7 +13,7 @@ import {
 } from 'agora-agents';
 import { RtcRole, RtcTokenBuilder } from 'agora-token';
 import { DEFAULT_AGENT_UID } from '@/lib/agora';
-import { factStatus, formatTime, getState, log, nowIso, toolsEnabled } from './store';
+import { factStatus, formatTime, getState, log, nowIso, setScreen, toolsEnabled } from './store';
 
 const agentUid = String(DEFAULT_AGENT_UID);
 
@@ -200,15 +200,30 @@ export async function agentSessionInfo(): Promise<unknown> {
 }
 
 /** Make the running agent say a fixed sentence (proactive reminder, card, call status). */
+/** Show a sentence as text on the device when it cannot be heard. */
+export function showTextReply(text: string): void {
+  const s = getState();
+  // Reminder, memory-card and call screens already carry their own text.
+  if (s.screen.kind === 'reminder' || s.screen.kind === 'card' || s.screen.kind === 'call') return;
+  setScreen({ kind: 'answer', title: text.slice(0, 160), body: 'DemenCare', status: 'confirmed' });
+}
+
 export async function speak(text: string, priority: 'INTERRUPT' | 'APPEND' | 'IGNORE' = 'INTERRUPT'): Promise<boolean> {
   const s = getState();
+  if (process.env.DEMENCARE_TEXT_ONLY === '1') {
+    showTextReply(text);
+    log(`(Text reply) ${text}`);
+    return false;
+  }
   if (!s.agent) {
-    log(`(No voice agent running) would say: "${text}"`);
+    log(`(No voice agent running) shown as text: "${text}"`);
+    showTextReply(text);
     return false;
   }
   const session = g.__demencareSession;
   if (!session) {
-    log(`(Voice session not held by this server) would say: "${text}"`);
+    log(`(Voice session not held by this server) shown as text: "${text}"`);
+    showTextReply(text);
     return false;
   }
   try {
@@ -216,7 +231,8 @@ export async function speak(text: string, priority: 'INTERRUPT' | 'APPEND' | 'IG
     await session.say(text.slice(0, 500), { priority, interruptable: true });
     return true;
   } catch (e) {
-    log(`Speak failed: ${e instanceof Error ? e.message : String(e)}`);
+    log(`Speak failed, shown as text instead: ${e instanceof Error ? e.message : String(e)}`);
+    showTextReply(text);
     return false;
   }
 }
