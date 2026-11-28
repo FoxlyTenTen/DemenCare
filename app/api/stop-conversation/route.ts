@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { AgoraClient, Area } from 'agora-agents';
 import { StopConversationRequest } from '@/types/conversation';
 import { getState } from '@/lib/demencare/store';
+import { agoraClient } from '@/lib/demencare/agent';
 
 function isAgentAlreadyStoppingOrStopped(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
@@ -44,11 +44,8 @@ export async function POST(request: Request) {
     }
 
     // area: change to Area.EU or Area.AP for European or Asia-Pacific deployments.
-    const client = new AgoraClient({
-      area: Area.US,
-      appId,
-      appCertificate,
-    });
+    // Same region as the DemenCare agent (DEMENCARE_AGORA_AREA).
+    const client = agoraClient();
     // After a caregiver call the agent is restarted with a new ID; stop that one too.
     const current = getState().agent;
     getState().agent = null;

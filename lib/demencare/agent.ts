@@ -90,8 +90,11 @@ function prebuiltAgentToken(channel: string): string {
   );
 }
 
+// The SDK's auto-generated agent token was rejected on our project
+// ("agent exits with reason: RTC connection error"); a standard RTC+RTM token
+// works, so it is the default. Set DEMENCARE_AGENT_RTC_TOKEN=sdk to compare.
 function prebuiltTokenMode(): boolean {
-  return process.env.DEMENCARE_AGENT_RTC_TOKEN === 'prebuilt';
+  return process.env.DEMENCARE_AGENT_RTC_TOKEN !== 'sdk';
 }
 
 const GREETING = 'Assalamualaikum Mak. I am here with you. You can talk to me any time.';
