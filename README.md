@@ -1,64 +1,119 @@
-# Agora Conversational AI Next.js Quickstart
+# DementCare
 
-[![Build](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/actions/workflows/build-check.yml/badge.svg)](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/actions/workflows/build-check.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D22-brightgreen)](https://nodejs.org/)
+**A physical, conversational memory and daily-support companion for people living with dementia.**
 
-Build a production-style voice agent in minutes with Next.js and the Agora Conversational AI Engine, including voice agent visualizer ([Agent UIKit](https://agoraio-conversational-ai.github.io/agent-uikit/)), live transcript, and real-time pipeline latency via `AGENT_METRICS` ([Agent Toolkit](https://github.com/AgoraIO-Conversational-AI/agent-client-toolkit-ts)).
+DementCare combines an ESP32-Mosaico device, a mobile-first caregiver portal, Agora Conversational AI, proactive reminders, approved personal information and an optional on-demand Familiar Face Assist.
 
-## Prerequisites
+> **Project status:** Hackathon prototype. This README describes the proposed application structure and the Agora Next.js starting point. Features such as the DementCare database, reminder scheduler, ESP32 firmware, face matching and consent workflow still require implementation and testing.
 
-- [Node.js 22+](https://nodejs.org/en/download/)
-- [pnpm](https://pnpm.io/installation)
-- [Agora CLI](https://github.com/AgoraIO-Community/cli)
+## 1. Product modules
 
-## Run It
+### ESP32-Mosaico device
 
-Getting started is quick and easy: install the CLI _(skip if you already have it)_ , scaffold the Next.js quickstart using the Agora CLI, install dependencies, and run.
+- Displays scheduled medication, meal, routine and appointment reminders.
+- Accepts simple touch responses such as **Acknowledge**, **Remind me later** and **Call for help**.
+- Provides optional spoken prompts and conversational interaction.
+- Provides an optional camera capture flow for Familiar Face Assist, activated only when the person asks.
+- Synchronises reminder schedules and response events with the DementCare backend where supported.
 
-1. **Install the Agora CLI and sign in**
-   _(skip if `agora` is already on your PATH)_:
+### Mobile-first caregiver portal
 
-   macOS and Linux:
+Authorised caregivers use the website to:
 
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/AgoraIO/cli/main/install.sh | sh -s -- --add-to-path
-   ```
+- Manage the person's profile and trusted contacts.
+- Create, edit, pause and delete reminders.
+- Configure medication, meal, daily routine and appointment schedules.
+- Review acknowledgement, postponement and no-response events.
+- Manage consent and voluntarily enrolled trusted faces.
+- Check device connectivity and last schedule-sync time.
 
-   Windows PowerShell:
+The portal is an administration interface. It must not remain open for the ESP32-Mosaico's scheduled reminders to trigger.
 
-   ```powershell
-   irm https://dl.agora.io/cli/install.ps1 | iex
-   ```
+### Personal Memory
 
-   If the Windows install command fails in PowerShell, try running the macOS/Linux command from [Git Bash](https://git-scm.com/downloads/win), then open a new terminal and run `agora --help` to confirm the CLI is on your PATH.
+- Retrieves caregiver-approved facts about people, relationships, visits, appointments and routines.
+- Uses source and update timestamps for time-sensitive information.
+- Says when information is missing, stale or conflicting instead of inventing an answer.
 
-   Then verify and sign in:
+### Familiar Face Assist
 
-   ```bash
-   agora --help
-   agora login
-   ```
+- Off by default.
+- Activated by a large **Who is this?** button or an optional voice request.
+- Captures one still image and compares it only with voluntarily enrolled, authorised trusted people.
+- Uses a model-specific threshold and top-two candidate separation check.
+- Returns **unknown** when the result is uncertain; it does not identify strangers or continuously scan the room.
+- Deletes the captured image after matching by default, subject to the agreed processing design and consent.
 
-   If `agora --help` is not found after install, close and reopen your terminal, then try again. If it still fails, check that the installer-added Agora CLI location is on your shell `PATH`.
+## 2. Technical architecture
 
-2. **Scaffold and run**
-   `agora init` clones the starter, binds an Agora project, and writes `.env.local`. (replace `my-nextjs-demo` with your own project name):
+The supplied Agora README is the starting point for the **browser-based voice-agent client**:
 
-   ```bash
-   agora init my-nextjs-demo --template nextjs
-   cd my-nextjs-demo
-   pnpm install
-   pnpm dev
-   ```
+1. The browser requests a combined RTC + RTM token from the Next.js server.
+2. The Next.js server invites an Agora cloud agent.
+3. The browser joins the RTC channel and publishes microphone audio.
+4. The browser receives transcript, agent state, metrics and error events over RTM.
+5. On end, the browser calls the server route to stop the cloud agent and cleans up RTC/RTM resources.
 
-3. Open [http://localhost:3000](http://localhost:3000) and click **Start conversation**.
+The Agora cloud agent runs the STT → LLM → TTS pipeline.
 
-If the agent does not join or transcripts do not appear, run **`agora project doctor --deep`** to check credentials, feature enablement, network reachability, and local env binding.
+### Important separation
 
-### Working from a clone of this repository
+The supplied Agora Next.js quickstart is a **browser client**. It does not provide:
 
-Use this path if you already cloned **this** repo (for example to contribute or fork):
+- ESP32-Mosaico device firmware or an ESP32 RTC client.
+- DementCare's patient/caregiver database.
+- Reminder CRUD, scheduling or offline device execution.
+- Trusted-face enrolment or face-recognition models.
+- Biometric consent, retention and deletion controls.
+
+The Mosaico needs a separately verified device-side integration. If the native device voice path is not available during the hackathon, a laptop/browser gateway may be used as a disclosed fallback. Do not describe a gateway as native on-device Agora.
+
+## 3. Prerequisites for the Agora Next.js starter
+
+The uploaded Agora quickstart README specifies:
+
+- Node.js 22 or newer
+- pnpm
+- Agora CLI
+
+Install and authenticate the Agora CLI:
+
+### macOS / Linux
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AgoraIO/cli/main/install.sh | sh -s -- --add-to-path
+agora --help
+agora login
+```
+
+### Windows PowerShell
+
+```powershell
+irm https://dl.agora.io/cli/install.ps1 | iex
+agora --help
+agora login
+```
+
+## 4. Scaffold the browser voice client
+
+Use the Agora Next.js template as the starting point:
+
+```bash
+agora init dementcare --template nextjs
+cd dementcare
+pnpm install
+pnpm dev
+```
+
+Open `http://localhost:3000` and test **Start conversation**.
+
+If the agent does not join or transcripts do not appear, run:
+
+```bash
+agora project doctor --deep
+```
+
+If the team is working from a clone of the Agora quickstart repository instead:
 
 ```bash
 git clone https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs.git
@@ -71,135 +126,127 @@ agora project doctor --deep
 pnpm dev
 ```
 
-### Deploy to Vercel
+## 5. Agora environment variables
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAgoraIO-Conversational-AI%2Fagent-quickstart-nextjs&project-name=agent-quickstart-nextjs&repository-name=agent-quickstart-nextjs&env=NEXT_PUBLIC_AGORA_APP_ID,NEXT_AGORA_APP_CERTIFICATE&envDescription=Agora%20credentials%20needed%20to%20run%20the%20app&envLink=https%3A%2F%2Fgithub.com%2FAgoraIO-Conversational-AI%2Fagent-quickstart-nextjs%23run-it&demo-title=Agora%20Conversational%20AI%20Next.js%20Quickstart&demo-description=Official%20Next.js%20quickstart%20for%20building%20browser-based%20voice%20AI%20with%20Agora&demo-image=https%3A%2F%2Fraw.githubusercontent.com%2FAgoraIO-Conversational-AI%2Fagent-quickstart-nextjs%2Fmain%2F.github%2Fassets%2FConversation-Ai-Client.gif)
+The supplied quickstart documents the following required variables:
 
-To populate Vercel env vars from your bound Agora project:
+| Variable | Where it is used | Rule |
+|---|---|---|
+| `NEXT_PUBLIC_AGORA_APP_ID` | Browser and server configuration | App ID is public configuration. |
+| `NEXT_AGORA_APP_CERTIFICATE` | Next.js server only | **Never expose in browser code or client-side bundles.** |
+
+The quickstart's default agent configuration uses Agora-managed STT, LLM and TTS, so extra provider API keys are not required for the base setup.
+
+Do not commit `.env.local` or credentials to source control.
+
+## 6. Next.js / Agora quickstart integration points
+
+The uploaded README identifies these main files:
+
+| File | Role in the voice client |
+|---|---|
+| `app/api/generate-agora-token/route.ts` | Issues combined RTC + RTM tokens |
+| `app/api/invite-agent/route.ts` | Starts the Agora cloud agent |
+| `app/api/stop-conversation/route.ts` | Stops the agent session |
+| `components/LandingPage.tsx` | Starts the conversation and manages lifecycle |
+| `components/ConversationComponent.tsx` | RTC client, transcript state, agent metrics and microphone cleanup |
+| `components/QuickstartTranscriptPanel.tsx` | Displays live transcript |
+| `components/QuickstartPipelineMetrics.tsx` | Displays per-stage pipeline latency |
+
+Keep the server routes and token-generation boundaries when adapting the starter. Add DementCare-specific UI and APIs around them rather than moving the App Certificate into client code.
+
+## 7. DementCare application modules to build
+
+These are project modules to add; they are **not included automatically** in the Agora starter.
+
+### Caregiver and profile APIs
+
+- Caregiver sign-in and role-based profile access.
+- Secure device pairing.
+- Person profile and trusted-contact management.
+
+### Reminder APIs and scheduler
+
+- Create, read, update, pause and delete reminder schedules.
+- Validate local time, time zone and recurrence.
+- Send upcoming schedules to the paired ESP32-Mosaico where supported.
+- Receive acknowledgement, postpone and no-response events.
+- Show last successful device sync.
+
+### Personal Memory retrieval
+
+- Store approved facts with source and update time.
+- Retrieve only the relevant facts for a question.
+- Return missing, stale or conflicting status explicitly.
+
+### Familiar Face Assist
+
+- Trusted-person enrolment with appropriate consent.
+- Secure template storage and access control.
+- On-demand single-image capture.
+- Face-quality check, matching threshold and top-two gap rule.
+- `match`, `uncertain` and `unknown` outcomes.
+- Default deletion of the captured image after matching.
+
+## 8. Reminder behaviour
+
+Caregivers configure reminders in advance. At the due time, the device should initiate the prompt without requiring the person to open an app or ask first.
+
+For medication reminders:
+
+- Use a schedule entered or verified by an authorised caregiver from existing care instructions.
+- Acknowledge/postpone records describe interaction with the reminder only.
+- Do not claim that acknowledgement proves medication was taken.
+- Do not advise taking another dose, skipping a dose or changing instructions.
+
+Where supported, cache upcoming reminders on the device and trigger them locally. The actual offline behaviour, device clock and time-zone handling must be tested on the chosen ESP32 firmware.
+
+## 9. Familiar Face Assist behaviour
+
+Familiar Face Assist is opt-in and on-demand:
+
+1. The person selects **Who is this?** or uses the optional voice command.
+2. The camera indicator turns on and one still image is captured.
+3. The service checks image quality and compares only with enrolled trusted people.
+4. The system accepts a match only when the model-specific threshold and top-two separation rule both pass.
+5. Otherwise it returns **uncertain** or **unknown** and does not guess.
+
+A similarity score is not automatically a calibrated probability of identity. Select and calibrate thresholds for the actual model and camera conditions. Obtain appropriate privacy/legal review before real-world biometric processing.
+
+## 10. Quality checks
+
+The supplied quickstart lists these commands:
 
 ```bash
-agora project use <your-project>
-agora project env write .env.local
-rg "^(NEXT_PUBLIC_AGORA_APP_ID|NEXT_AGORA_APP_CERTIFICATE)=" .env.local
+pnpm run lint
+pnpm run typecheck
+pnpm run doctor
+pnpm run verify:api
+pnpm run build
+pnpm run verify
 ```
 
-Copy those two values into Vercel Project Settings -> Environment Variables.
+Run `pnpm run verify` before shipping changes.
 
-### Environment variables
+## 11. Hackathon build order
 
-Defined in [`env.local.example`](env.local.example).
+1. Get the Agora browser voice quickstart running with the team's Agora project.
+2. Build the caregiver portal and basic profile/schedule APIs.
+3. Implement reminder schedule creation and validation.
+4. Prove schedule sync and a time-triggered reminder on the Mosaico.
+5. Add reminder acknowledgement/postponement reporting.
+6. Ground voice responses in approved sample personal facts.
+7. Test caregiver RTC handoff.
+8. Attempt Familiar Face Assist only after camera compatibility, capture and matching pipeline are proven.
 
-| Variable                     | Required | Notes                                                            |
-| ---------------------------- | :------: | ---------------------------------------------------------------- |
-| `NEXT_PUBLIC_AGORA_APP_ID`   |    ✅    | Agora Console → Project → App ID.                                |
-| `NEXT_AGORA_APP_CERTIFICATE` |    ✅    | Agora Console → Project → App Certificate. **Server-side only.** |
+## 12. Hardware and integration risks
 
-The default agent configuration in [`app/api/invite-agent/route.ts`](app/api/invite-agent/route.ts) uses Agora-managed STT, LLM, and TTS, so no extra vendor API keys are required for the base quickstart.
+- Confirm the exact ESP-Mosaico board revision and camera expansion compatibility.
+- The Agora Next.js quickstart does not run on ESP32-Mosaico.
+- The hackathon workshop material warns that installing Agora device firmware replaces standard ESP-Mosaico firmware and disables Vibe Mode / IDEA Run while installed. Verify and back up firmware before changing it.
+- Test device-side audio, RTC and reminder scheduling as early technical spikes.
+- If a browser/laptop gateway is used, disclose it clearly in the demo.
 
-## Commands
+## 13. Demo data and privacy
 
-```bash
-# Dev
-pnpm dev                # start the Next.js dev server
-
-# Quality
-pnpm run lint           # eslint
-pnpm run typecheck      # tsc --noEmit
-pnpm run doctor         # local prereqs + env binding
-
-# CI / pre-ship
-pnpm run verify:api     # API contract checks
-pnpm run build          # production build
-pnpm run verify         # doctor + lint + typecheck + verify:api + build
-```
-
-Run `pnpm run verify` before shipping changes — it covers local prerequisites, lint, type safety, the core API route contracts, and the production build.
-
-## Architecture
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./system-architecture-dark.svg">
-  <img src="./system-architecture.svg" alt="System architecture">
-</picture>
-
-The browser fetches a combined RTC + RTM token (`buildTokenWithRtm`) from this app, joins the channel using a single RTC client, and uses RTM as the data channel for transcript, agent state, metrics, and error events. The Conversational AI Engine joins the same channel as the shared agent UID in [`lib/agora.ts`](lib/agora.ts) and runs the STT → LLM → TTS pipeline in Agora Cloud.
-
-## What You Get
-
-- browser voice client built with Next.js App Router
-- RTC audio plus RTM transcript and state events
-- server routes for token generation, invite, and stop
-- [`AgentVisualizer`](https://agoraio-conversational-ai.github.io/agent-uikit/) for agent state and a built-in transcript panel for live turns
-- per-stage latency header driven by `AGENT_METRICS`
-- Agora-managed default STT, LLM, and TTS configuration
-
-## How It Works
-
-1. The browser requests an RTC + RTM token from `/api/generate-agora-token`.
-2. The backend invites an Agora cloud agent with `/api/invite-agent`.
-3. The browser joins the channel and publishes mic audio.
-4. The client receives transcript, agent state, and `AGENT_METRICS` (per-stage latency) events over RTM.
-5. On end, the client calls `/api/stop-conversation`, logs out RTM, and unmounts the call view so Agora React hooks clean up RTC publish/join and the local microphone track.
-
-## Optional BYOK
-
-The base `.env.local` contract contains only Agora credentials. If you are migrating from a supported provider, uncomment the matching snippet in [`app/api/invite-agent/route.ts`](app/api/invite-agent/route.ts) and add its variables to your local environment.
-
-```bash
-# Deepgram STT
-NEXT_DEEPGRAM_API_KEY=...
-
-# OpenAI-compatible LLM
-NEXT_LLM_URL=https://api.openai.com/v1/chat/completions
-NEXT_LLM_API_KEY=...
-
-# ElevenLabs TTS
-NEXT_ELEVENLABS_API_KEY=...
-NEXT_ELEVENLABS_VOICE_ID=...
-```
-
-## Repo Map
-
-- `app/api/generate-agora-token/route.ts` — issues RTC + RTM tokens
-- `app/api/invite-agent/route.ts` — starts the agent session and configures the pipeline
-- `app/api/stop-conversation/route.ts` — stops the agent session
-- `components/LandingPage.tsx` — entry point: token fetch, RTM login, conversation lifecycle
-- `components/ConversationComponent.tsx` — RTC client, transcript state, `AGENT_METRICS`, mic release
-- `components/QuickstartConversationLayout.tsx` — in-call header, transcript rail, controls dock
-- `components/QuickstartPipelineMetrics.tsx` — per-stage latency chips in the header
-- `components/QuickstartTranscriptPanel.tsx` — live transcript rail
-- `components/QuickstartPreCallCard.tsx` — pre-call hero card
-- `lib/chat-completions.ts` — server-side custom LLM SSE handler used by the chat completions route
-- `lib/conversation.ts` — transcript normalization and visualizer state mapping
-- `AGENTS.md` — primary agent-facing guide
-
-## Troubleshooting
-
-- **Agent does not join or transcripts are missing:** run `agora project doctor --deep`.
-- **`pnpm run doctor` fails:** run `agora project env write .env.local`, then retry.
-- **Manual clone / env values:** `agora project use <your-project>` then `agora project env write .env.local`.
-- **RTM login fails:** keep [`app/api/generate-agora-token/route.ts`](app/api/generate-agora-token/route.ts) on `RtcTokenBuilder.buildTokenWithRtm` — RTC-only tokens will not satisfy `rtm.login`.
-- **Transcript speakers inverted:** check the `uid === "0"` remap in [`components/ConversationComponent.tsx`](components/ConversationComponent.tsx).
-- **Agent never appears in channel:** ensure the shared agent UID in [`lib/agora.ts`](lib/agora.ts) is used by both the client and invite route.
-
-## More Docs
-
-- [docs/ai/L0_repo_card.md](./docs/ai/L0_repo_card.md)
-- [docs/ai/RECIPE.md](./docs/ai/RECIPE.md)
-- [AGENTS.md](./AGENTS.md)
-
-## Contributing
-
-Pull requests welcome — see [CONTRIBUTING.md](./CONTRIBUTING.md) for development setup and conventions.
-
-## Security
-
-Please do **not** open public issues for security reports. Email security@agora.io with details and reproduction steps.
-
-## License
-
-Released under the [MIT License](./LICENSE).
-
-## ESP board output panel (optional)
-
-`components/BoardSerialPanel.tsx` adds an **ESP board** button (bottom-left). It reads what an ESP board prints over its USB cable using the browser Web Serial API, so no backend is needed. Use Chrome or Edge on `http://localhost:3000`, click **ESP board**, choose the baud rate (default 115200), click **Connect board** and pick the COM port. JSON lines are shown as key/value cards; other lines are shown as raw text. Close other serial monitors first, because only one program can hold the port. Typings live in `types/web-serial.d.ts`. The rest of the app is unchanged.
+Use fictional names, family relationships, appointments, medication schedules and face images for the hackathon demo. Restrict profile access, protect credentials, avoid continuous audio/video capture, and make camera activation visible. Do not use real patient or biometric data without an appropriate consent and governance process.
