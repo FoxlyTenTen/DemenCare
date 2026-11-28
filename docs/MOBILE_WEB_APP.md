@@ -22,3 +22,5 @@ The backend is authoritative, with real access controls, timestamps, consent, wi
 
 ## Validation
 Pure model checks cover local time, fact confirmed/stale/missing/conflicting, one-use demo pairing, offline cache, duplicate suppression, snoozing, sync, consent withdrawal and ambiguous/unknown synthetic scenarios. Vercel build validates the Next.js site, not device/browser behaviours. Browser/device usability, hardware, independent scheduler, actual auth, database, RTC and privacy verification remain required.
+
+The care-team screen supports adding fictional role records and toggling their local permission status (not authentication). Patient mode uses the cached schedule, not unsynced caregiver edits, and refreshes the reminder panel independently of memory/call/face flows. Run the pure model regression suite with `node scripts/test-demencare-model.cjs`.

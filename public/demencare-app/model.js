@@ -2,12 +2,19 @@
 window.DemenCareModel = (function makeModel(){
  const uid=()=>Math.random().toString(36).slice(2,11)+Date.now().toString(36);
  const iso=(n=Date.now())=>new Date(n).toISOString();
- const local=(n,tz)=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23",weekday:"short"}).formatToParts(n).map(v=>[v.type,v.value]));return {date:p.year+"-"+p.month+"-"+p.day,time:p.hour+":"+p.minute,day:p.weekday}};
+ const formatters=new Map();
+ const local=(n,tz)=>{if(!formatters.has(tz))formatters.set(tz,new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23",weekday:"short"}));const p=Object.fromEntries(formatters.get(tz).formatToParts(n).map(v=>[v.type,v.value]));return {date:p.year+"-"+p.month+"-"+p.day,time:p.hour+":"+p.minute,day:p.weekday}};
  const due=(r,n)=>{const l=local(n,r.timezone);return r.enabled&&r.time===l.time&&(r.repeat==="Every day"||r.repeat==="Once"&&r.date===l.date||r.repeat==="Weekdays"&&!["Sat","Sun"].includes(l.day)||r.repeat==="Weekends"&&["Sat","Sun"].includes(l.day)||r.repeat==="Selected days"&&r.days.includes(l.day))};
+ function next(r,n=Date.now()){
+   if(!r.enabled)return null;
+   const offset={"Asia/Kuala_Lumpur":"+08:00","Asia/Singapore":"+08:00","UTC":"+00:00"}[r.timezone];if(!offset)return null;
+   const start=Date.parse(local(n,r.timezone).date+"T12:00:00Z");
+   for(let d=0;d<=7;d++){const day=new Date(start+d*86400000).toISOString().slice(0,10),candidate=Date.parse(day+"T"+r.time+":00"+offset);if(candidate>n&&due(r,candidate))return candidate}return null;
+ }
  const approved=(s,id)=>s.contacts.find(c=>c.id===id&&c.authorised);
  function seed(n=Date.now()){
    const timezone="Asia/Kuala_Lumpur",today=local(n,timezone).date,now=iso(n);
-   return {version:3,profile:{id:"demo-mary",name:"Mary",timezone,language:"en-MY",textSize:"Large",speech:false,speed:.85,volume:.8,promptMode:"Visual only",snooze:5,followup:false,followupMinutes:5,preferred:"sarah",faceEnabled:false},contacts:[{id:"sarah",name:"Sarah",relationship:"daughter",route:"Demo caregiver",authorised:true,intro:"Sarah is your daughter."},{id:"daniel",name:"Daniel",relationship:"son",route:"Demo caregiver",authorised:true,intro:"Daniel is your son."}],team:[{id:"owner",name:"Sarah",role:"Primary caregiver",allowed:true}],reminders:[["Morning medication","Medication","08:00"],["Breakfast","Meal","08:30"],["Lunch","Meal","12:30"],["Evening routine","Routine","20:00"]].map((a,i)=>({id:"r"+i,title:a[0],category:a[1],time:a[2],timezone,repeat:"Every day",days:[],date:today,mode:"Visual only",prompt:"",enabled:true,verified:a[1]==="Medication",createdBy:"Demo caregiver",updatedAt:now})),facts:[{id:"f1",topic:"daughter visit",value:"Sarah, your daughter, plans to visit at 6 PM today.",source:"Demo caregiver Sarah",approved:true,validUntil:iso(n+86400000),updatedAt:now}],events:[],calls:[],faces:[],enrollments:[],device:{paired:false,online:false,lastSync:null,cacheUntil:null,cache:[],pair:null,pending:true}};
+   return {version:3,profile:{id:"demo-mary",name:"Mary",timezone,language:"en-MY",textSize:"Large",speech:false,speed:.85,volume:.8,promptMode:"Visual only",snooze:5,followup:false,followupMinutes:5,preferred:"sarah",faceEnabled:false},contacts:[{id:"sarah",name:"Sarah",relationship:"daughter",route:"Demo caregiver",authorised:true,intro:"Sarah is your daughter."},{id:"daniel",name:"Daniel",relationship:"son",route:"Demo caregiver",authorised:true,intro:"Daniel is your son."}],team:[{id:"owner",name:"Sarah",role:"Primary caregiver",allowed:true}],reminders:[["Morning medication","Medication","08:00"],["Breakfast","Meal","08:30"],["Lunch","Meal","12:30"],["Evening routine","Routine","20:00"]].map((a,i)=>({id:"r"+i,title:a[0],category:a[1],time:a[2],timezone,repeat:"Every day",days:[],date:today,mode:"Visual only",prompt:"",enabled:true,verified:a[1]==="Medication",createdBy:"Demo caregiver",updatedAt:now})),facts:[{id:"f1",topic:"daughter visit",value:"Sarah, your daughter, plans to visit at 6 PM today.",source:"Demo caregiver Sarah",approved:true,validUntil:new Date(today+"T23:59:59+08:00").toISOString(),updatedAt:now}],events:[],calls:[],faces:[],enrollments:[],device:{paired:false,online:false,lastSync:null,cacheUntil:null,cache:[],pair:null,pending:true}};
  }
  function validateReminder(r){
    if(!r.title.trim()||!["Medication","Meal","Routine","Appointment","Other"].includes(r.category)||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(r.time))throw Error("Enter a valid title, category and time.");
@@ -54,5 +61,5 @@ window.DemenCareModel = (function makeModel(){
    s.faces.unshift(event);
    return {result,answer:active?"This may be "+contact.name+", your "+contact.relationship+". "+contact.intro:"I can’t identify this person. Please ask them to introduce themselves."};
  }
- return {uid,iso,local,due,seed,validateReminder,lookup,issuePair,pair,sync,changed,addEvent,tick,display,respond,approved,enroll,revoke,face};
+ return {uid,iso,local,due,next,seed,validateReminder,lookup,issuePair,pair,sync,changed,addEvent,tick,display,respond,approved,enroll,revoke,face};
 })();
