@@ -4,4 +4,8 @@ The homepage at / introduces the Physical AI hackathon concept. /caregiver.html 
 
 The public caregiver demonstration is NOT connected to Agora, real hardware, a shared database or clinical systems. Do not enter real patient information. The voice lab is a developer quickstart, not a personal-memory assistant. Configure Agora credentials only in an appropriately protected test environment; the original quickstart endpoints do not implement user authentication.
 
-Build with pnpm install and pnpm build. Deploy the Next.js project using its existing vercel.json. No extra paid infrastructure is required for the static introduction and caregiver preview. No credentials are included.
+Build with `npm ci` and `npm run build` (the npm lockfile matches the current Agora SDK; the pnpm lockfile is older). Deploy the Next.js project using its existing vercel.json. No extra paid infrastructure is required for the static introduction and caregiver preview. No credentials are included.
+
+## Frontend branch
+
+The landing page includes a guided three-capability journey and accessible FAQ. Use `/caregiver.html#patient` to open the simulated patient screen directly; `/caregiver.html` opens the caregiver overview. The portal brand links back to the landing page. All demos are fictional and browser-local. The frontend branch can be reviewed independently without changing main.

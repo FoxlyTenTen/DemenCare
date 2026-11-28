@@ -1,3 +1,13 @@
+# DemenCare — Physical AI hackathon website
+
+- `/` — introduction, capabilities, guided demo, technology and FAQ.
+- `/caregiver.html` — fictional-data caregiver portal; `/caregiver.html#patient` opens the patient simulator.
+- `/voice` — existing Agora developer voice lab and board serial interface. Not a validated patient assistant.
+
+Run `npm ci` then `npm run dev` or `npm run build`. The Vercel deployment uses the matching npm lockfile; the older pnpm lockfile is not used for the website build. See [DemenCare website notes](docs/DEMENCARE_WEBSITE.md). No real patient data or public Agora credentials.
+
+---
+
 # Agora Conversational AI Next.js Quickstart
 
 [![Build](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/actions/workflows/build-check.yml/badge.svg)](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/actions/workflows/build-check.yml)
