@@ -1,3 +1,33 @@
+# DemenCare — physical, conversational memory companion
+
+DemenCare helps a person living with early-stage dementia ("Mak") with spoken reminders, answers grounded in caregiver-approved records, photo memory cards and a one-tap call to family. Voice runs on the **Agora Conversational AI Engine** (with MCP tools) and **Agora RTC**; the **ESP-Mosaico** is Mak's screen, touch and camera.
+
+| Piece | Where |
+| --- | --- |
+| Voice agent (prompt, MCP tools, VAD, STT/LLM/TTS) | `lib/demencare/agent.ts`, started by `app/api/invite-agent` |
+| MCP tool server for the agent | `app/api/mcp` → `lib/demencare/mcp.ts` (`get_personal_fact`, `get_today_schedule`, `record_reminder_response`, `request_caregiver_call`, `get_call_status`) |
+| Reminder engine, cards, calls, device events | `lib/demencare/engine.ts` (server-side, re-prompts once, then `no_response`) |
+| In-memory demo data (fictional) | `lib/demencare/store.ts` |
+| Person's page (`/`) | voice session + `components/demencare/DeviceView.tsx` (device mirror, touch, laptop-camera QR fallback) + `components/BoardSerialPanel.tsx` (USB bridge to the Mosaico) |
+| Caregiver portal (`/caregiver`) | edit facts live, send reminders, see responses and repeated questions, print memory cards, answer calls |
+| Mosaico IDEA spec + serial protocol | `device/IDEA_BRIEF.md` |
+
+### Run the demo
+
+1. `pnpm install`, then put your Agora credentials in `.env.local` (see `env.local.example`).
+2. `pnpm dev` and open `http://localhost:3000` in Chrome/Edge on the laptop next to the Mosaico.
+3. For live agent tools, expose the app publicly and restart:
+   `cloudflared tunnel --url http://localhost:3000` → set `DEMENCARE_PUBLIC_URL=https://<name>.trycloudflare.com` in `.env.local`.
+   Without it, approved facts are put in the agent prompt at start (no live edits, no voice-triggered calls).
+4. Click **Start conversation**. Open **ESP board → Connect board** and pick the Mosaico's port to bridge the device.
+5. Open `/caregiver` on a phone (same URL via the tunnel). Use **Send now** on a reminder, edit "Aisyah's visit", print the memory cards.
+
+Demo-friendly timing: `DEMENCARE_REPROMPT_SECONDS=60`, `DEMENCARE_NO_RESPONSE_SECONDS=30`.
+
+Safety boundaries: the model never states a personal fact without a tool result; reminder statuses are never treated as proof that medicine was taken; call status comes only from real call state; memory cards use QR codes, not face recognition; camera frames are never stored or uploaded.
+
+---
+
 # Agora Conversational AI Next.js Quickstart
 
 [![Build](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/actions/workflows/build-check.yml/badge.svg)](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/actions/workflows/build-check.yml)

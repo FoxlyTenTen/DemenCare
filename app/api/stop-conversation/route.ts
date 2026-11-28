@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { AgoraClient, Area } from 'agora-agents';
 import { StopConversationRequest } from '@/types/conversation';
+import { getState } from '@/lib/demencare/store';
 
 function isAgentAlreadyStoppingOrStopped(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
@@ -48,6 +49,12 @@ export async function POST(request: Request) {
       appId,
       appCertificate,
     });
+    // After a caregiver call the agent is restarted with a new ID; stop that one too.
+    const current = getState().agent;
+    getState().agent = null;
+    if (current && current.agentId !== agent_id) {
+      await client.stopAgent(current.agentId).catch(() => {});
+    }
     try {
       await client.stopAgent(agent_id);
     } catch (error) {
