@@ -11,6 +11,7 @@ import {
   MiniMaxTTS,
   OpenAI,
 } from 'agora-agents';
+import { RtcRole, RtcTokenBuilder } from 'agora-token';
 import { DEFAULT_AGENT_UID } from '@/lib/agora';
 import { factStatus, formatTime, getState, log, nowIso, toolsEnabled } from './store';
 
@@ -25,16 +26,16 @@ function requireEnv(name: string): string {
   return value;
 }
 
-function area(): Area.US | Area.EU | Area.AP {
-  const a = (process.env.DEMENCARE_AGORA_AREA ?? 'US').toUpperCase();
+function area(override?: string): Area.US | Area.EU | Area.AP {
+  const a = (override ?? process.env.DEMENCARE_AGORA_AREA ?? 'US').toUpperCase();
   if (a === 'AP') return Area.AP;
   if (a === 'EU') return Area.EU;
   return Area.US;
 }
 
-export function agoraClient(): AgoraClient {
+export function agoraClient(areaOverride?: string): AgoraClient {
   return new AgoraClient({
-    area: area(),
+    area: area(areaOverride),
     appId: requireEnv('NEXT_PUBLIC_AGORA_APP_ID'),
     appCertificate: requireEnv('NEXT_AGORA_APP_CERTIFICATE'),
   });
@@ -73,6 +74,24 @@ export function demenCarePrompt(): string {
 ${tools ? '- When she answers a reminder (for example "dah", "sudah", "done", "okay", "later", "nanti"), call record_reminder_response.' : ''}
 
 ${tools ? '' : `# Approved records (as of ${formatTime(nowIso())})\n${factsBlock()}`}`.trim();
+}
+
+/** Standard RTC+RTM token for the agent's UID (same builder the browser uses). */
+function prebuiltAgentToken(channel: string): string {
+  const expire = Math.floor(Date.now() / 1000) + 2 * 3600;
+  return RtcTokenBuilder.buildTokenWithRtm(
+    requireEnv('NEXT_PUBLIC_AGORA_APP_ID'),
+    requireEnv('NEXT_AGORA_APP_CERTIFICATE'),
+    channel,
+    agentUid,
+    RtcRole.PUBLISHER,
+    expire,
+    expire,
+  );
+}
+
+function prebuiltTokenMode(): boolean {
+  return process.env.DEMENCARE_AGENT_RTC_TOKEN === 'prebuilt';
 }
 
 const GREETING = 'Assalamualaikum Mak. I am here with you. You can talk to me any time.';
@@ -150,7 +169,7 @@ export async function startDemenCareAgent(channel: string, requesterUid: string)
     agentUid,
     remoteUids: [requesterUid],
     idleTimeout: 120,
-    expiresIn: ExpiresIn.hours(2),
+    ...(prebuiltTokenMode() ? { token: prebuiltAgentToken(channel) } : { expiresIn: ExpiresIn.hours(2) }),
     debug: false,
   });
 
@@ -223,4 +242,44 @@ export async function restartAgent(): Promise<void> {
   } catch (e) {
     log(`Agent restart failed: ${e instanceof Error ? e.message : String(e)}`);
   }
+}
+
+
+/**
+ * Diagnostics: start short-lived minimal agents in a throwaway channel with
+ * different token/area settings and report which ones stay up.
+ */
+export async function selfTestAgentJoin(): Promise<unknown[]> {
+  const variants: Array<{ name: string; area: string; prebuilt: boolean }> = [
+    { name: 'US + SDK token', area: 'US', prebuilt: false },
+    { name: 'US + RTC token', area: 'US', prebuilt: true },
+    { name: 'AP + SDK token', area: 'AP', prebuilt: false },
+    { name: 'AP + RTC token', area: 'AP', prebuilt: true },
+  ];
+  const results: unknown[] = [];
+  for (const v of variants) {
+    const channel = `demencare-selftest-${Date.now()}`;
+    try {
+      const client = agoraClient(v.area);
+      const agent = new Agent({ client, instructions: 'You are a test agent.', greeting: 'Test.' })
+        .withStt(new DeepgramSTT({ model: 'nova-3', language: 'en' }))
+        .withLlm(new OpenAI({ model: 'gpt-4o-mini' }))
+        .withTts(new MiniMaxTTS({ model: 'speech_2_6_turbo', voiceId: 'English_captivating_female1' }));
+      const session = agent.createSession({
+        channel,
+        agentUid,
+        remoteUids: ['424242'],
+        idleTimeout: 30,
+        ...(v.prebuilt ? { token: prebuiltAgentToken(channel) } : { expiresIn: ExpiresIn.hours(1) }),
+      });
+      await session.start();
+      await new Promise((r) => setTimeout(r, 6000));
+      const info = (await session.getInfo()) as unknown as { status?: string; message?: string };
+      results.push({ variant: v.name, status: info.status, message: info.message });
+      await session.stop().catch(() => {});
+    } catch (e) {
+      results.push({ variant: v.name, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  return results;
 }
