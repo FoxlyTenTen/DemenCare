@@ -15,7 +15,7 @@ DemenCare helps a person living with early-stage dementia ("Mak") with spoken re
 ### Run the demo
 
 1. `pnpm install`, then put your Agora credentials in `.env.local` (see `env.local.example`).
-2. `pnpm dev` and open `http://localhost:3000` in Chrome/Edge on the laptop next to the Mosaico.
+2. `pnpm dev` and open `http://localhost:3000/voice` (Mak's device station) in Chrome/Edge on the laptop next to the Mosaico.
 3. For live agent tools, expose the app publicly and restart:
    `cloudflared tunnel --url http://localhost:3000` → set `DEMENCARE_PUBLIC_URL=https://<name>.trycloudflare.com` in `.env.local`.
    Without it, approved facts are put in the agent prompt at start (no live edits, no voice-triggered calls).
@@ -82,7 +82,7 @@ Getting started is quick and easy: install the CLI _(skip if you already have it
    pnpm dev
    ```
 
-3. Open [http://localhost:3000](http://localhost:3000) and click **Start conversation**.
+3. Open [http://localhost:3000/voice](http://localhost:3000/voice) and click **Start conversation**.
 
 If the agent does not join or transcripts do not appear, run **`agora project doctor --deep`** to check credentials, feature enablement, network reachability, and local env binding.
 
